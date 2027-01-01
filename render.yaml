@@ -1,0 +1,35 @@
+# One-click deploy on Render (https://render.com): New + > Blueprint > pick your GitHub repo with this file at its root.
+databases:
+  - name: bookkhani-db
+    databaseName: bookkhani
+    plan: free            # Render's free Postgres expires after ~30 days: switch to a paid plan before taking real orders
+services:
+  - type: web
+    name: bookkhani
+    runtime: python
+    plan: free            # free web services sleep when idle (slow first visit). Use a paid plan for a real shop
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /api/config
+    envVars:
+      - {key: PYTHON_VERSION, value: 3.12.7}
+      - {key: ENVIRONMENT, value: production}
+      - {key: SECRET_KEY, generateValue: true}
+      - key: DATABASE_URL
+        fromDatabase: {name: bookkhani-db, property: connectionString}
+      - {key: PUBLIC_BASE_URL, sync: false}       # your site address, e.g. https://bookkhani.onrender.com
+      - {key: ADMIN_USERNAME, sync: false}        # first-run owner login (remove ADMIN_PASSWORD after the first start)
+      - {key: ADMIN_PASSWORD, sync: false}        # 10+ characters
+      - {key: OWNER_EMAIL, sync: false}
+      - {key: EMAIL_FROM, sync: false}
+      - {key: SMTP_HOST, value: smtp.gmail.com}
+      - {key: SMTP_PORT, value: "587"}
+      - {key: SMTP_SECURITY, value: starttls}
+      - {key: SMTP_USERNAME, sync: false}
+      - {key: SMTP_PASSWORD, sync: false}         # Gmail App Password
+      - {key: RAZORPAY_KEY_ID, sync: false}
+      - {key: RAZORPAY_KEY_SECRET, sync: false}
+      - {key: RAZORPAY_WEBHOOK_SECRET, sync: false}
+      - {key: COD_ENABLED, value: "false"}
+      - {key: DELIVERY_FLAT_RUPEES, value: "79"}
+      - {key: FREE_DELIVERY_ABOVE_RUPEES, value: "1499"}
